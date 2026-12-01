@@ -30,20 +30,29 @@ below use Mathlib's sets, measure, and compactness predicates directly.
 
 ## Layer 1: countable open interval covers
 
-For a set `S` and sequences `a b : ℕ → ℝ`, let the cover condition be
-`S ⊆ ⋃ n, Set.Ioo (a n) (b n)`. Prove that `volume S` is the infimum of
-`∑' n, ENNReal.ofReal (b n - a n)` over pairs of sequences satisfying this condition.
+### 1.1 Bound from a countable cover
 
-Give both operational forms. Every covering sequence gives a length-sum upper
-bound on `volume S`. For `B : ℝ≥0∞` with `volume S < B`, produce a covering
-sequence whose total cost is strictly less than `B`. The latter also applies when
-`B = ∞` and `volume S` is finite. The upper-bound form uses measure monotonicity,
-countable subadditivity and the interval formula directly. The approximation form
-can use the Stieltjes identity measure and the countable set-cover formula for its
-outer measure. From a cover with cost below `B`, choose bounded half-open intervals
-by approximating the length infimum for each set, then enlarge them to bounded open
-intervals. Allocate positive summable errors with total below the available slack.
-For `B = ∞`, choose a finite intermediate bound before allocating the errors.
+Let `S ⊆ ⋃ n, Set.Ioo (a n) (b n)` for `a b : ℕ → ℝ`. Prove
+`volume S ≤ ∑' n, ENNReal.ofReal (b n - a n)`. This applies to overlapping
+covers and to covers with infinite total cost.
+
+*Needs:* Mathlib `MeasureTheory.measure_mono`, `MeasureTheory.measure_iUnion_le`,
+and `Real.volume_Ioo`.
+
+### 1.2 Interval-cover approximation and infimum formula
+
+For `B : ℝ≥0∞` with `volume S < B`, produce a sequence of bounded open intervals
+covering `S` whose total cost is strictly less than `B`. Combine this approximation
+with §1.1 to identify `volume S` with the infimum of cover costs.
+
+*Route.* Use the identity Stieltjes measure and the countable set-cover formula
+for its outer measure. From a cover with cost below `B`, choose bounded half-open
+intervals by approximating the length infimum for each set, then enlarge them to
+bounded open intervals. Allocate positive summable errors below the available
+slack. When `B = ∞`, choose a finite intermediate bound.
+
+*Needs:* §1.1; Mathlib `Real.volume_eq_stieltjes_id`, `StieltjesFunction.length_eq`,
+and `MeasureTheory.OuterMeasure.ofFunction_apply`.
 
 The following Lean signature illustrates the equality.
 
@@ -56,18 +65,32 @@ theorem volume_eq_iInf_openIntervalCover (S : Set ℝ) :
 
 ## Layer 2: finite interval covers of compact sets
 
+### 2.1 Extract a finite subcover without increasing cost
+
 Given a countable cover by bounded open intervals of a compact `K`, obtain a
 finite subcover indexed by a finset of the original indices, with total cost at
-most that of the sequence. Use finite-subcover compactness and the bound of a
-finite partial sum by the full nonnegative sum. Combined with Layer 1, for every
-`B : ℝ≥0∞` with `volume K < B`, obtain some `m : ℕ` and endpoints
+most that of the sequence. Compare the finite sum with the full nonnegative sum.
+
+*Needs:* Mathlib `IsCompact.elim_finite_subcover`, `isOpen_Ioo`, and finite-sum
+comparison with a nonnegative `tsum`.
+
+### 2.2 Finite covers below a strict volume bound
+
+For `B : ℝ≥0∞` with `volume K < B` and `K` compact, obtain `m : ℕ` and endpoints
 `a b : Fin m → ℝ` such that `K ⊆ ⋃ i, Set.Ioo (a i) (b i)` and
-`∑ i, ENNReal.ofReal (b i - a i) < B`.
+`∑ i, ENNReal.ofReal (b i - a i) < B`. Extract the finite subcover from
+the approximating countable cover and reindex it.
+
+*Needs:* §1.2 and §2.1.
+
+### 2.3 Lower bound for finite covers of a closed interval
 
 For `a ≤ b`, any finite family of bounded open intervals covering `Set.Icc a b`
-has total cost at least `ENNReal.ofReal (b - a)`. Give the estimate in terms of the
-finite family's endpoints and its cover hypothesis so that consumers can apply
-it directly. Use the cover upper bound and native closed-interval volume.
+has total cost at least `ENNReal.ofReal (b - a)`. State the estimate in terms of
+the family's endpoints and its cover hypothesis. Pad the finite family with empty
+intervals to apply the countable cover bound.
+
+*Needs:* §1.1 and Mathlib `Real.volume_Icc`.
 
 ## Worked examples
 
@@ -78,7 +101,7 @@ it directly. Use the cover upper bound and native closed-interval volume.
   than `ε` suffices. A sequence of empty intervals has cost zero and fails to
   cover the singleton.
 - For `a < b`, the infimum of finite-cover costs for `Set.Icc a b` is exactly
-  `ENNReal.ofReal (b - a)`. The lower bound is Layer 2, and a single interval with
+  `ENNReal.ofReal (b - a)`. The lower bound is §2.3, and a single interval with
   both endpoints enlarged gives the approximating upper bound.
 
 ## Scope and ownership
